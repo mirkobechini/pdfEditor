@@ -491,6 +491,10 @@
       "ocr": {
         "title": "OCR",
         "description": "Riconosci il testo nei PDF scansionati e rendilo ricercabile"
+      },
+      "extracttext": {
+        "title": "Estrai testo",
+        "description": "Estrai e copia il testo selezionabile di un PDF, con selezione di pagina"
       }
     },
     "howItWorks": {
