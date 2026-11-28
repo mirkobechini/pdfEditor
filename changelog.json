@@ -2,12 +2,16 @@
   "desktop": [
     {
       "version": "v0.1.41",
-      "date": "2026-10-14",
+      "date": "2026-11-28",
       "changes": [
+        "Nuovo: \"Estrai testo\" nel menu Converti — estrai e copia il testo selezionabile di un PDF",
+        "Deep Agent: ora converte anche immagini (JPG/PNG/GIF/BMP) in PDF, non solo DOCX",
+        "Sincronizzazione: il riepilogo mostra \"Tutto già sincronizzato\" invece di contatori a zero quando non c'è nulla da fare",
         "Sincronizzazione: i PDF eliminati dal cloud non vengono più ricaricati sul desktop; se un file non è più sul cloud, ti chiediamo se eliminarlo anche in locale (con \"Elimina in locale\"/\"Tieni solo in locale\")",
         "Eliminazione più sicura: cancellando un PDF senza alternative, il file su cloud non viene mai toccato",
         "Avvio più fluido: start-up a 3 passaggi, indicatore di sincronizzazione accanto a \"Cloud Sync\" e riepilogo \"Sync completato\" con il dettaglio di file caricati/scaricati/saltati",
-        "Installer migliorato e più affidabile"
+        "Installer migliorato e più affidabile",
+        "Aggiornamenti di sicurezza alle dipendenze"
       ]
     },
     {
@@ -24,8 +28,10 @@
   "mobile": [
     {
       "version": "v0.2.4-mobile",
-      "date": "2026-11-01",
+      "date": "2026-11-28",
       "changes": [
+        "Nuovo: \"Estrai testo\" — estrai e copia il testo selezionabile di un PDF",
+        "Sincronizzazione: il messaggio mostra \"Tutto già sincronizzato\" invece di contatori a zero quando non c'è nulla da fare",
         "Compressione offline: comprimi i PDF anche senza connessione",
         "Stampa: scegli pagine e orientamento, con anteprima prima di stampare",
         "Firma: disegna la firma a mano libera, posizionala trascinandola e ridimensionala con lo zoom",

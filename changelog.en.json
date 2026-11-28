@@ -2,12 +2,16 @@
   "desktop": [
     {
       "version": "v0.1.41",
-      "date": "2026-10-14",
+      "date": "2026-11-28",
       "changes": [
+        "New: \"Extract text\" in the Convert menu — extract and copy the selectable text of a PDF",
+        "Deep Agent: can now also convert images (JPG/PNG/GIF/BMP) to PDF, not just DOCX",
+        "Sync: the summary now shows \"Already in sync\" instead of bare zero counters when there's nothing to do",
         "Sync: PDFs deleted from the cloud are no longer re-downloaded to the desktop; if a file is no longer on the cloud, we ask whether to also delete it locally (with \"Delete locally\"/\"Keep local only\")",
         "Safer deletion: deleting a PDF without alternatives never touches the cloud copy",
         "Smoother startup: 3-step launch, sync indicator next to \"Cloud Sync\" and a \"Sync complete\" summary with the detail of uploaded/downloaded/skipped files",
-        "Improved, more reliable installer"
+        "Improved, more reliable installer",
+        "Security updates to dependencies"
       ]
     },
     {
@@ -24,8 +28,10 @@
   "mobile": [
     {
       "version": "v0.2.4-mobile",
-      "date": "2026-11-01",
+      "date": "2026-11-28",
       "changes": [
+        "New: \"Extract text\" — extract and copy the selectable text of a PDF",
+        "Sync: the message now shows \"Already in sync\" instead of bare zero counters when there's nothing to do",
         "Offline compression: compress PDFs even without a connection",
         "Print: choose pages and orientation, with preview before printing",
         "Signature: draw freehand, position by dragging and resize with pinch-to-zoom",
