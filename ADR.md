@@ -1,8 +1,8 @@
 # Architecture Decision Record
 
 **Progetto:** PdfEditor
-**Data:** 2026-06-25 (ultimo aggiornamento 2026-10-05)
-**Versioni ADR incluse:** v0.1.24 → v0.1.39 (web/desktop) · mobile v0.2.3
+**Data:** 2026-06-25 (ultimo aggiornamento 2026-11-28)
+**Versioni ADR incluse:** v0.1.24 → v0.1.41 (web/desktop) · mobile v0.2.4
 **Autore:** Mirko Bechini
 
 ## Decisione
