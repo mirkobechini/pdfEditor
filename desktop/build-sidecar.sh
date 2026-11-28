@@ -89,7 +89,7 @@ fi
 
 # 19/11 (Mirko, OCRmyPDF): ghostscript + qpdf bundled best-effort in bin/
 GS_EXE=""
-for f in "$PROGRAMFILES/gs"/*/bin/gswin64c.exe "/c/Program Files/gs"/*/bin/gswin64c.exe; do
+for f in "${PROGRAMFILES:-}/gs"/*/bin/gswin64c.exe "/c/Program Files/gs"/*/bin/gswin64c.exe; do
     if [ -f "$f" ]; then GS_EXE="$f"; break; fi
 done
 if [ -n "$GS_EXE" ]; then
