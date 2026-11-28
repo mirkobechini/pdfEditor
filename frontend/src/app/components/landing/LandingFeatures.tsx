@@ -128,6 +128,14 @@ export default function LandingFeatures() {
             bgColor: "bg-purple-100 dark:bg-purple-900/40",
             iconColor: "text-purple-600 dark:text-purple-400",
         },
+        {
+            id: "extracttext",
+            icon: "📋",
+            titleKey: "extracttext.title",
+            descriptionKey: "extracttext.description",
+            bgColor: "bg-emerald-100 dark:bg-emerald-900/40",
+            iconColor: "text-emerald-600 dark:text-emerald-400",
+        },
     ];
 
     return (

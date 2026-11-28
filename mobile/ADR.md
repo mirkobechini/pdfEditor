@@ -1,8 +1,8 @@
 # Architecture Decision Record — Mobile (React Native / Expo)
 
 **Progetto:** PdfEditor — App mobile
-**Data:** 2026-08-07 (ultimo aggiornamento 2026-10-05)
-**Versioni ADR incluse:** v1.0 (Fase 4 — MVP completato + bug fix + offline auth) · v0.2.3
+**Data:** 2026-08-07 (ultimo aggiornamento 2026-11-28)
+**Versioni ADR incluse:** v1.0 (Fase 4 — MVP completato + bug fix + offline auth) · v0.2.4
 **Autore:** Mirko Bechini
 
 > Questo è l'ADR **dedicato al mobile**. Le scelte cross-platform (auth, API client, error-map, types, licenze) sono in [`ADR.md`](../ADR.md) alla radice. Questo documento copre SOLO le decisioni specifiche dell'app mobile.
@@ -31,6 +31,7 @@ Completare la Fase 4 della roadmap: portare l'editing PDF su mobile. Il mobile �
 | DB locale     | `expo-sqlite`                                   | Metadati PDF in `pdfeditor.db` (tabella `pdfs`)                       |
 | Storage auth  | `@react-native-async-storage/async-storage`     | JWT + cache utente offline (import statico)                           |
 | Icone         | `@expo/vector-icons`                            | Funziona in APK standalone senza configurazione nativa                |
+| Clipboard     | `expo-clipboard` (dal 2026-11-27)               | Copia-negli-appunti per la UI "Estrai testo" (issue #1069)            |
 | Distribuzione | EAS Build (preview: internal distribution)      | Build cloud gratuita, APK scaricabile. Richiede `.easignore` corretto |
 
 ---
