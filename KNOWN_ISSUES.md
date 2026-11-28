@@ -1,7 +1,7 @@
 # Known Issues & Technical Debt
 
 > **Scopo:** Tracciare bug minori, debito tecnico e miglioramenti che non hanno rilevanza architetturale (non vanno in `ADR.md`).  
-> **Aggiornato:** 2026-10-14
+> **Aggiornato:** 2026-11-28 (riconciliato con lo stato reale del codice e con l'audit di fine novembre — molte voci sotto erano ferme a settembre/ottobre e non riflettevano più il codice)
 
 ---
 
@@ -49,10 +49,12 @@
 | DA-9 | Conversione errata (ha firmato un PDF al posto di convertire un JPG): regola prompt "se manca lo strumento giusto NON eseguire un'azione diversa" |
 | DA-10 | Chat con scrollbar orizzontale / testo che sborda → pannello 440px adattivo, `break-words`, niente overflow-x, blocchi di codice scrollabili internamente |
 
-### Cloud sync — report scorretto (segnalato da Mirko 09/11)
+### Cloud sync — report scorretto (segnalato da Mirko 09/11) ✅
 
 - **Sintomo:** con 3 file locali sincronizzati con il cloud, il report di sync continua a dare **0** su caricati, scaricati e saltati.
-- **Stato:** APERTO — non investigato. Da riprodurre e capire se il report conta le operazioni effettive o si azzera erroneamente.
+- **Causa reale (trovata 28/11):** NON è un bug di conteggio. `syncAll()` ritorna correttamente tutti zeri quando non c'è nulla da caricare/scaricare — è lo stato stazionario normale dopo il primo sync, non un errore. La UI mostrava quegli zeri nudi senza contesto, indistinguibile da un sync rotto.
+- **Fix:** desktop (dialog "Sync completato") e mobile (snackbar in `SettingsScreen`) mostrano ora "Tutto già sincronizzato" invece dei contatori vuoti quando non c'è nulla da fare.
+- **Stato:** ✅ Risolto (issue #1072, PR #1073).
 
 ### Viewer PDF desktop — testo non selezionabile/cercabile (causa reale "OCR sembra non funzionare") — APERTO 10/11
 
@@ -70,8 +72,8 @@
 
 ### Deep Agent — bug aperti / futuri
 
-- **OCR su file del workspace** risponde "PDF not found": il backend cerca il PDF in una cartella diversa dalla workspace. Da allineare tutte le ops ai file nel workspace (non al backend). (APERTO)
-- **Convertitore immagine→PDF** (`convert_image_to_pdf`): non esiste come tool; richiesto da Mirko solo come miglioramento FUTURO (09/11). Richiede Pillow/img2pdf.
+- **OCR su file del workspace** risponde "PDF not found": 🟡 **probabilmente già risolto** — verificato 26/11, `ocr_pdf` in `pdf_ops.py` usa `_resolve_workspace_pdf_path` come tutti gli altri tool (refactor pattern-wide, nota in testa al file). Da confermare con un test reale prima di chiudere definitivamente.
+- **Convertitore immagine→PDF** (`convert_image_to_pdf`): ✅ **Fatto** (issue #1067, PR #1068, 27/11) — tool aggiunto seguendo lo stesso pattern di `convert_docx_to_pdf` (Pillow + PyMuPDF).
 - **Split in cartella `x-split`**: ✅ VERIFICATO OK da Mirko (09/11) — la cartella viene creata come da requisito (chiuso).
 
 ### Render "Auto-Deploy: After CI Checks Pass" non funziona con GitHub Actions — frontend e backend erano fermi a build vecchie ✅
@@ -84,11 +86,11 @@
 
 ### `mobile/android/` (progetto nativo generato) disallineato da `app.json`
 
-**Descrizione:** `mobile/android/app/build.gradle` ha `versionCode 3` / `versionName "0.2.1"`, mentre `mobile/app.json` dichiara `versionCode: 5` / `version: "0.2.3"`. La cartella `android/` (generata da `expo prebuild`, committata) non è stata rigenerata dopo l'ultimo bump di versione in `app.json`.
-**Impatto:** una build locale (`expo run:android` o `gradlew assembleDebug`) sen usa i valori del progetto nativo, non quelli di `app.json` — imballa un versionCode/versionName vecchio a meno di rilanciare `expo prebuild` prima.
-**Trovato:** durante la build locale di test di questa sessione (installazione fallita per `INSTALL_FAILED_VERSION_DOWNGRADE` contro una build EAS precedente con versionCode 6, più recente di entrambi i valori committati).
+**Descrizione:** `mobile/android/app/build.gradle` ha `versionCode 5` / `versionName "0.2.3"`, mentre `mobile/app.json` dichiara `versionCode: 7` / `version: "0.2.4"`. La cartella `android/` (generata da `expo prebuild`, committata) non è stata rigenerata dopo gli ultimi bump di versione in `app.json`.
+**Impatto:** una build locale (`expo run:android` o `gradlew assembleDebug`) usa i valori del progetto nativo, non quelli di `app.json` — imballa un versionCode/versionName vecchio a meno di rilanciare `expo prebuild` prima.
+**Aggiornamento 28/11:** il gap si è **allargato** (era 3 vs 5, ora 5 vs 7) — nessuno ha ancora rilanciato `expo prebuild` dopo i bump successivi. Rilevante ORA se si procede con una build mobile nativa locale (vedi richiesta di rilascio in corso).
 **Fix consigliato:** rilanciare `npx expo prebuild --platform android` (o aggiornare `build.gradle` a mano) prima della prossima build/release nativa.
-**Stato:** ⏳ Aperto, non bloccante per lo sviluppo (Metro/Fast Refresh funzionano comunque).
+**Stato:** ⏳ Aperto, non bloccante per lo sviluppo (Metro/Fast Refresh/EAS Build funzionano comunque — EAS legge `app.json`, non `build.gradle`).
 
 ### Branch `feature/parity-desktop` orfano su GitHub
 
@@ -244,10 +246,10 @@ La conversione DOCX→PDF usa **python-docx + reportlab** (web/mobile online, de
 
 | Area                       | Coverage              | Bloccante? | Note                                                                                                  |
 | -------------------------- | --------------------- | ---------- | ----------------------------------------------------------------------------------------------------- |
-| Backend totale             | 94% (399 test)        | ❌ No      | 1 pre-existing fail (test_seed_super_admin)                                                           |
-| **Webapp totale**          | **94.96% (586 test)** | ❌ No      | Target 90% raggiunto (issue #700). Tutti i file >= 90% statements                                     |
-| **Desktop totale**         | **90.84% (938 test)** | ❌ No      | Target 90% raggiunto (issue #693). +15 test ImportExportModal, +1 test print (issue #805, #807, #809) |
-| **Mobile totale**          | **98.7% (313 test)**  | ❌ No      | +6 test exportPdf/importFile, +4 test api, +2 test printPdf (issue #805, #807, #809)                  |
+| Backend totale             | % non ri-misurata (687 test al 28/11) | ❌ No | 3 failure note sono env-dipendenti in locale (`test_deep_agent_key_flow`/`key_mask`, legate a variabili d'ambiente della macchina, non al codice) — non il `test_seed_super_admin` qui riportato in precedenza, ormai non più valido |
+| **Webapp totale**          | % non ri-misurata (≥706 test al 28/11) | ❌ No | Numero cresciuto dalle sessioni successive (issue #1069 ecc.) — percentuale da ri-misurare |
+| **Desktop totale**         | % non ri-misurata (1056 test al 28/11) | ❌ No | 193 failure note sono flakiness ambientale jsdom/localStorage in run multi-file (confermato ripetutamente: stesso numero identico su `dev` pulito, nessuna relazione col codice) — percentuale da ri-misurare |
+| **Mobile totale**          | % non ri-misurata (379 test al 28/11) | ❌ No | 44/44 suite verdi, zero flakiness — percentuale da ri-misurare |
 | Desktop: Settings/Profile  | 51% / 38%             | ❌ No      | Da migliorare (non bloccante)                                                                         |
 | Desktop: Wizard/Startup    | 66% / 46%             | ❌ No      | Da migliorare (non bloccante)                                                                         |
 | Desktop: PdfViewer         | 81.7%                 | ❌ No      | Rendering PDF.js in jsdom                                                                             |
@@ -259,67 +261,20 @@ La conversione DOCX→PDF usa **python-docx + reportlab** (web/mobile online, de
 
 ---
 
-## 🧪 Dipendenze con warning (Dependabot)
+## 🧪 Dipendenze (Dependabot)
 
-> **Audit pre-release desktop (2026-09-27)** — `pip-audit` (backend), `npm audit` (desktop frontend), `cargo audit` (Rust): trovata **1 vulnerabilità reale e fixabile**, `rustls` 0.23.42 (RUSTSEC-2026-0285, medium 5.3 — accettazione errata di messaggi handshake TLS 1.3 tra livelli di crittografia diversi), sub-dipendenza transitiva via `reqwest → tauri-plugin-updater`. **Fixata** con `cargo update -p rustls --precise 0.23.45` (nessuna modifica a `Cargo.toml`, solo `Cargo.lock`). `cargo audit` ora riporta solo warning `unmaintained`/`unsound` senza vulnerabilità (vedi tabella sotto). `npm audit` desktop frontend: 0 vulnerabilità. `pip-audit` backend: 35 vulnerabilità in `nltk` 3.10.0, ma è una dipendenza transitiva di `safety` (il tool di audit stesso, non tracciato in `requirements.txt`, mai deployato) — non applicabile al codice di produzione.
+> ⚠️ **Questa sezione non mantiene più uno storico per-pacchetto** (le tabelle precedenti, ferme a settembre, erano già completamente superate da una nuova ondata di CVE comparse nel frattempo — Next.js, pypdf, zip/Rust, ecc., tutte diverse da quelle qui sotto). **La fonte di verità è la pagina Dependabot del repo** (`Security → Dependabot` su GitHub, o `gh api repos/mirkobechini/pdfEditor/dependabot/alerts`), non questo file.
 >
-> **Audit mobile (2026-09-28)** — `npm audit` su `mobile/`: 2 vulnerabilità **high** reali e fixabili trovate e risolte — `image-size` (DoS, via override a 2.0.4, vedi tabella) e `js-yaml` (DoS CPU su merge keys vuote, sub-dipendenza di `@istanbuljs/load-nyc-config` usata solo per la coverage dei test, risolta con `npm audit fix`). Rimangono 12 vulnerabilità moderate, tutte nella catena `xcode → @expo/config-plugins` (tooling di build iOS, mai eseguito su Windows/Android, nessun fix non-major disponibile).
-
-| #      | Pacchetto                        | Severità    | Versione             | Stato                    | Note                                                                                                                                                                                                                                                                                      |
-| ------ | -------------------------------- | ----------- | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| —      | `rustls` (Rust)                  | 🟡 medium (5.3) | 0.23.42           | ✅ **Fixato (0.23.45)**  | RUSTSEC-2026-0285. Handshake TLS 1.3 — vedi nota sopra. `cargo update -p rustls --precise 0.23.45`.                                                                                                                                                                                       |
-| —      | `proc-macro-error` / `unic-*` (5 crate, Rust) | ⚪ nessuna (unmaintained) | — | ⛔ **Accettato**         | Dipendenze indirette di Tauri/icu, segnalate come "unmaintained" da `cargo audit` senza un CVE associato. Nessun fix disponibile senza cambiare libreria upstream.                                                                                                                       |
-| —      | `event-listener` (Rust)          | ⚪ nessuna (unsound) | 5.4.1        | ⛔ **Accettato**         | Warning "unsound" (RUSTSEC-2026-0221) su un caso d'uso di threading non presente in questo progetto. Dipendenza indiretta di Tauri.                                                                                                                                                      |
-| **51** | `nanoid` (mobile)                | 🔴 high     | < 3.3.18             | ✅ **Fixato (override)** | Sub-dipendenza di react-navigation + expo. Override in mobile/package.json a 3.3.18.                                                                                                                                                                                                      |
-| **50** | `image-size` (mobile)            | 🔴 high     | <= 2.0.2             | ✅ **Fixato (override)** | Sub-dipendenza di expo (metro), 2 CVE DoS (GHSA-5p2g-fcmc-qvqq, GHSA-w3rx-r6r6-pgpr). Forzato a 2.0.4 via `overrides` in `mobile/package.json` (2026-09-28) — è solo usato a build-time da metro, l'override non tocca il bundle finale.                                                    |
-| **49** | `image-size` (mobile)            | 🔴 high     | <= 2.0.2             | ✅ **Fixato (override)** | Stesso di #50.                                                                                                                                                                                                                                                                            |
-| **48** | `uuid` (mobile)                  | 🟡 medium   | < 7.0.3              | ⛔ **Non fixabile**      | Sub-dipendenza di xcode → expo-config-plugins. Saltare a 11.1.1 rompe breaking changes.                                                                                                                                                                                                   |
-| **32** | `glib::VariantStrIter` (Rust)    | 🟡 medium   | < 0.20.0             | ⏳ **Sconsigliato**      | Dipendenza indiretta di Tauri. Forzare glib 0.20.0 rischia di rompere cargo tauri build. CVE non esposto a input utente.                                                                                                                                                                  |
-| —      | `postcss` (path traversal)       | 🔴 high     | 8.4.31 (via Next.js) | ⛔ **Non fixabile**      | Sub-dipendenza interna di `next@16.3.5`. In attesa che Next.js aggiorni il suo sub-dep.                                                                                                                                                                                                   |
-| —      | `sharp` / libvips                | 🔴 high     | < 0.35.0             | ✅ **Già a 0.35.4**      | Next.js 16.3.5 include sharp 0.35.4 (PR #781).                                                                                                                                                                                                                                            |
-| —      | `brace-expansion`                | 🔴 high     | 1.1.16 / 5.0.8       | ✅ **Falso positivo**    | DevDependency di eslint, non raggiungibile in produzione.                                                                                                                                                                                                                                 |
-| —      | `js-yaml`                        | 🔴 high     | 4.0.0 / 4.3.1        | ✅ **Falso positivo**    | DevDependency di eslint, non raggiungibile in produzione.                                                                                                                                                                                                                                 |
-| —      | `httpx` + `starlette.testclient` | —           | —                    | ✅ **Risolto**           | starlette 1.6.0 usa `httpx2` (PR #783). Warning deprecazione risolto.                                                                                                                                                                                                                     |
-| —      | `next` (web)                     | 🔴 critical | 16.3.0               | ✅ **Fixato (16.3.5)**   | RCE (GHSA-p293-qw3h-jr36, GHSA-2xp9-vwfh-vxw4). Bump a 16.3.5 (PR #781).                                                                                                                                                                                                                  |
-| —      | `sharp` (web)                    | 🔴 high     | < 0.35.4             | ✅ **Fixato (0.35.4)**   | libheif (GHSA-rgj7-g3m4-5g8c). Sub-dep di Next.js, risolto con bump next 16.3.5 (PR #781).                                                                                                                                                                                                |
-| —      | `pillow` (backend)               | 🔴 high     | 12.2.0               | ⛔ **Non fixabile**      | 20 CVE (PYSEC-2026-3453/54/93/94/95/96). Fix in 12.3.0. In attesa bump.                                                                                                                                                                                                                   |
-| —      | `pypdf` (backend)                | 🔴 high     | 6.14.2               | ⛔ **Non fixabile**      | 6 CVE (CVE-2026-84309/10/11, -82398). Fix in 6.16.1. In attesa bump.                                                                                                                                                                                                                      |
-| —      | `starlette` (backend)            | 🔴 high     | 0.38.6               | ✅ **Fixato (1.6.0)**    | 14 CVE (PYSEC-2026-161/248/249/1941/1943/2280/2281). Upgrade fastapi 0.141.1 (PR #783). pip-audit: 0 vuln.                                                                                                                                                                                |
-| —      | `pyasn1` (backend)               | 🟡 medium   | 0.6.3                | ⛔ **Non fixabile**      | 4 CVE (PYSEC-2026-3455/56/57). Fix in 0.6.4. In attesa bump.                                                                                                                                                                                                                              |
-| —      | `cryptography`/`ecdsa`/`httpx`   | 🟡 medium   | —                    | ⛔ **Non fixabile**      | 3 CVE backend. In attesa bump upstream.                                                                                                                                                                                                                                                   |
-| —      | `decode-uri-component` (mobile)  | 🟡 medium   | <= 0.4.2             | ⛔ **Non fixabile**      | DoS (GHSA-vcc3-ghjq-m6fr). Nessun fix disponibile.                                                                                                                                                                                                                                        |
-| —      | `vitest` (web/desktop)           | 🟡 moderate | 4.x                  | ⛔ **Accettato**         | Path traversal in @vitest/mocker (GHSA-82fw-gwwq-j7x9). DevDependency non esposta in produzione. Fix richiede upgrade major 4→5 (breaking changes: clearMocks default, vi.mock top-level, async assertion, coverage include/exclude). Costo sproporzionato per vuln moderate in dev tool. |
-
-### Vulnerabilità risolte (non più segnalate da Dependabot)
-
-| Pacchetto           | Fix                                                              |
-| ------------------- | ---------------------------------------------------------------- |
-| `js-yaml`           | PR #392 (bump 4.2.0 → 4.3.0)                                     |
-| `next`              | PR #393 (bump 16.2.9 → 16.2.11)                                  |
-| `next` (CVE-2026)   | **bump 16.2.11 → 16.3.0** (3 high, 5 medium risolte)             |
-| `next` (RCE)        | **PR #781 (bump 16.3.0 → 16.3.5)** — critical RCE risolto        |
-| `js-yaml` (CPU DoS) | **PR #781 (bump → 4.3.2)** — high risolto                        |
-| `sharp`/libvips     | **PR #781 (via next 16.3.5 → 0.35.4)** — high risolto            |
-| `starlette`         | **PR #783 (fastapi 0.141.1 → starlette 1.6.0)** — 14 CVE risolte |
-| `python-multipart`  | PR #395 (bump 0.0.31 → 0.0.32)                                   |
-| `PyJWT`             | Già a 2.13.0 (fixato)                                            |
-| `python-jose`       | Rimosso (non in uso)                                             |
-
-### ⚠️ Vulnerabilità note non fixabili (accettate)
-
-| Pacchetto           | Versione            | CVE (High/Medium)                                                 | Motivo accettazione                                                                                                                                                                                                                  |
-| ------------------- | ------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **PyJWT**           | 2.13.0 (ultima)     | 2 high, 2 medium (CVE-2026-32597, -48523, -48525, -48526)         | Già all'ultima versione disponibile. Fix attesi da upstream.                                                                                                                                                                         |
-| **PostCSS**         | sub-dep Next.js     | 5 high, 2 medium (CVE-2026-41305, -45623, -69153, path traversal) | Sub-dipendenza interna di Next.js. Non fixabile separatamente.                                                                                                                                                                       |
-| **sharp/libvips**   | sub-dep Next.js     | 1 high (CVE-2026-33327/28/35590)                                  | Sub-dipendenza interna di Next.js. Non fixabile separatamente.                                                                                                                                                                       |
-| **brace-expansion** | sub-dep eslint      | 3 high (CVE-2026-13149, -14257, -69152)                           | DevDependency. Non in produzione.                                                                                                                                                                                                    |
-| **js-yaml**         | sub-dep eslint      | 1 high (CVE-2026-59869)                                           | DevDependency. Non in produzione.                                                                                                                                                                                                    |
-| **glib (Rust)**     | sub-dep Tauri       | 0 (1 medium)                                                      | Sub-dipendenza indiretta di Tauri. Forzare `glib 0.20.0` rischia di rompere `cargo tauri build`. CVE non esposto a input utente.                                                                                                     |
-| **vitest**          | dev-dep web/desktop | 3 moderate (GHSA-82fw-gwwq-j7x9)                                  | DevDependency non esposta in produzione. Fix richiede upgrade major 4→5 con breaking changes (clearMocks default, vi.mock top-level, async assertion, coverage include/exclude). Costo sproporzionato per vuln moderate in dev tool. |
-
-> **Totale:** 30 segnalazioni Dependabot. **16 risolte** (incluso bump Next.js 16.3.5 + js-yaml 4.3.2 via PR #781, starlette via PR #783), **18 accettate** come non fixabili o già all'ultima versione.
+> **Stato al 28/11:** 11 alert aperti su `main` (1 critical, 2 high, 8 medium), quasi tutti già risolti su `dev` in attesa del prossimo rilascio `dev`→`main` (si chiuderanno da soli), o build-tooling/Rust transitivi non forzabili senza rischiare di rompere la build:
 >
-> **Audit 2026-09-12 (npm audit + pip-audit + cargo audit):** Web 3 vuln (3 moderate vitest, critical/high risolti con next 16.3.5). Desktop frontend **0 vuln**. Mobile 28 vuln (9 high, 19 moderate, 0 critical — quasi tutte in dev-deps jest/expo, non fixabili senza downgrade). Backend **0 vuln** (starlette fixato con fastapi 0.141.1, PR #783). Rust 8 warning (unmaintained/unsound, nessuna critical).
+> | Pacchetto | Severità | Stato |
+> |---|---|---|
+> | `zip` (Rust, via tauri-plugin-updater) | 1 critical + 2 | ✅ Già fixato su `dev` (bump tauri core 2.11.5→2.12.7), in attesa del rilascio |
+> | `@vitest/mocker` | 4 medium | ✅ Già fixato su `dev` (bump a 4.1.12), dev-only, in attesa del rilascio |
+> | `zod`, `glob`, `minimatch` (mobile) | 1 high + 2 medium | ⛔ Annidati in profondità sotto `expo`/`@expo/cli` (build tooling, non spedito nell'app) — in attesa che Expo stesso li aggiorni |
+> | `glib` (Rust, via Tauri) | 1 medium | ⛔ Non raggiungibile nemmeno con `cargo update` completo — bloccato dall'ecosistema gtk-rs, forzarlo romperebbe la build Linux |
+>
+> Risolte nelle sessioni di fine novembre (da 74 a 48 a 11 alert): `next`, `undici`, `sharp`, `vite`/`launch-editor`, `shell-quote`, `pypdf`, `node-forge`, `uuid` — vedi i merge commit su `dev`/`main` per i dettagli, non duplicati qui.
 
 ---
 
